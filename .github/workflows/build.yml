@@ -256,7 +256,7 @@ jobs:
           KEY_ALIAS=$(keytool -list -v \
             -keystore FoxLearn.keystore \
             -storepass "$KEYSTORE_PASSWORD" \
-            | sed -n 's/^Alias name: //p' | head -n 1)
+            | awk -F': ' '/^Alias name: / { if (!found) { alias=$2; found=1 } } END { if (found) print alias }')
           test -n "$KEY_ALIAS"
           echo "FOXLEARN_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
 
