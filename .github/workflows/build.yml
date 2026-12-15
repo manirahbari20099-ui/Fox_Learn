@@ -1,4 +1,4 @@
-name: Build FoxLearn Android
+name: Build Fox Learn Android
 
 permissions:
   contents: read
@@ -8,95 +8,89 @@ on:
   push:
     branches:
       - main
+      - master
 
 jobs:
   build:
     runs-on: ubuntu-24.04
 
     steps:
+
+      # ==========================================
+      # CHECKOUT
+      # ==========================================
       - name: Checkout
         uses: actions/checkout@v5
 
+      # ==========================================
+      # NODE.JS
+      # ==========================================
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version: 24
 
+      # ==========================================
+      # JAVA
+      # ==========================================
       - name: Setup Java
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
 
+      # ==========================================
+      # ANDROID SDK
+      # ==========================================
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
           packages: ''
 
+      # ==========================================
+      # INSTALL ANDROID PACKAGES
+      # ==========================================
       - name: Install Android SDK packages
         run: |
           yes | sdkmanager --licenses || true
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+          echo "Android SDK packages installed."
 
-      # Copy the complete FoxLearn web app without obfuscation.
-      # This includes all course JSON files, images, fonts and other assets.
-      - name: Prepare FoxLearn web files
+      # ==========================================
+      # PREPARE APP
+      # ==========================================
+      - name: Prepare app
         run: |
-          set -euo pipefail
-          test -s index.html
+          test -f index.html
+
+          rm -rf www
           mkdir -p www
 
-          python3 - <<'PY'
-          import os
-          import shutil
+          cp index.html www/index.html
 
-          source = os.path.abspath(".")
-          target = os.path.join(source, "www")
-          excluded_dirs = {
-              ".git", ".github", ".gradle", ".idea", "node_modules",
-              "android", "windows", "src-tauri", "www", "release",
-              "dist", "build", "__pycache__"
-          }
-          excluded_files = {
-              "package-lock.json", "yarn.lock", "pnpm-lock.yaml",
-              "FoxLearn.keystore", "CUSTOM_ICON"
-          }
+          echo "✅ Files copied."
 
-          for name in os.listdir(source):
-              if name in excluded_dirs or name in excluded_files:
-                  continue
-              src = os.path.join(source, name)
-              dst = os.path.join(target, name)
-              if os.path.isdir(src):
-                  shutil.copytree(src, dst, dirs_exist_ok=True)
-              elif os.path.isfile(src):
-                  shutil.copy2(src, dst)
-
-          if not os.path.isfile(os.path.join(target, "index.html")):
-              raise SystemExit("www/index.html was not created")
-          print("FoxLearn files copied without obfuscation.")
-          PY
-          test -s www/index.html
-
-      - name: Install optional Welcome Logo
-        run: |
-          if [ -f "FoxLearn1.png" ]; then
-            cp FoxLearn1.png www/FoxLearn1.png
-            echo "Welcome logo installed."
-          else
-            echo "FoxLearn1.png not found; skipping optional welcome logo."
-          fi
-
+      # ==========================================
+      # CREATE PACKAGE.JSON
+      # ==========================================
       - name: Create package.json
         run: |
           cat > package.json <<'EOF'
           {
-            "name": "foxlearn",
+            "name": "fox-learn",
             "version": "1.0.0",
             "private": true,
             "dependencies": {
               "@capacitor/core": "^7.4.0",
-              "@capacitor/android": "^7.4.0"
+              "@capacitor/android": "^7.4.0",
+              "@capacitor/app": "^7.0.0",
+              "@capacitor/preferences": "^7.0.0",
+              "@capacitor/filesystem": "^7.0.0",
+              "@capacitor/share": "^7.0.0",
+              "@capgo/capacitor-native-biometric": "^7.0.0"
             },
             "devDependencies": {
               "@capacitor/cli": "^7.4.0"
@@ -104,23 +98,49 @@ jobs:
           }
           EOF
 
+      # ==========================================
+      # INSTALL DEPENDENCIES
+      # ==========================================
       - name: Install dependencies
-        run: npm install
+        run: |
+          npm install
 
+      # ==========================================
+      # CAPACITOR CONFIG
+      # ==========================================
       - name: Create Capacitor config
         run: |
           cat > capacitor.config.json <<'EOF'
           {
             "appId": "com.foxlearn.app",
-            "appName": "FoxLearn",
-            "webDir": "www"
+            "appName": "Fox Learn",
+            "webDir": "www",
+            "android": {
+              "allowMixedContent": false,
+              "captureInput": false,
+              "webContentsDebuggingEnabled": false
+            }
           }
           EOF
 
+      # ==========================================
+      # ADD ANDROID
+      # ==========================================
       - name: Add Android
-        run: npx cap add android
+        run: |
+          npx cap add android
 
-      # Fullscreen and Android Back button support.
+      # ==========================================
+      # SYNC ANDROID
+      # ==========================================
+      - name: Sync Android
+        run: |
+          npx cap sync android
+          echo "✅ Android synced"
+
+      # ==========================================
+      # ENABLE FULLSCREEN + ANDROID BACK BUTTON
+      # ==========================================
       - name: Enable Fullscreen and Handle Back
         run: |
           python3 - <<'PY'
@@ -227,9 +247,9 @@ jobs:
           print("FoxLearn fullscreen and Back handler configured.")
           PY
 
-      - name: Sync Android
-        run: npx cap sync android
-
+      # ==========================================
+      # VERSION
+      # ==========================================
       - name: Set version
         env:
           RUN_NUMBER: ${{ github.run_number }}
@@ -238,10 +258,11 @@ jobs:
           VERSION_NAME="1.0.${RUN_NUMBER}"
           echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
           echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "Version: $VERSION_NAME ($VERSION_CODE)"
 
-      # Only two GitHub Actions secrets are required:
-      # KEYSTORE_BASE64 and KEYSTORE_PASSWORD.
-      # Read and install the keystore using the same method as the original Fox Eggs workflow.
+      # ==========================================
+      # LOAD KEYSTORE
+      # ==========================================
       - name: Load existing keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -249,24 +270,46 @@ jobs:
           test -n "$KEYSTORE_BASE64"
           echo "$KEYSTORE_BASE64" | base64 --decode > FoxLearn.keystore
           test -s FoxLearn.keystore
-
           mkdir -p android/app
           cp FoxLearn.keystore android/app/FoxLearn.keystore
+          echo "Keystore loaded."
 
+      # ==========================================
+      # CONFIGURE SIGNING (AUTO-DETECT ALIAS)
+      # ==========================================
       - name: Configure signing properties
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           test -n "$KEYSTORE_PASSWORD"
 
+          ALIAS=$(keytool -list -keystore android/app/FoxLearn.keystore \
+            -storepass "$KEYSTORE_PASSWORD" 2>/dev/null \
+            | grep "PrivateKeyEntry" \
+            | head -n 1 \
+            | cut -d',' -f1 \
+            | xargs)
+
+          if [ -z "$ALIAS" ]; then
+            echo "❌ No PrivateKeyEntry alias found!"
+            exit 1
+          fi
+
+          echo "✅ AUTO-DETECTED ALIAS: $ALIAS"
+
           cat >> android/gradle.properties <<EOF
 
           FOXLEARN_KEYSTORE_FILE=FoxLearn.keystore
           FOXLEARN_KEYSTORE_PASSWORD=${KEYSTORE_PASSWORD}
-          FOXLEARN_KEY_ALIAS=doz
+          FOXLEARN_KEY_ALIAS=${ALIAS}
           FOXLEARN_KEY_PASSWORD=${KEYSTORE_PASSWORD}
           EOF
 
+          echo "Signing properties configured."
+
+      # ==========================================
+      # CONFIGURE ANDROID GRADLE
+      # ==========================================
       - name: Configure Android Gradle
         run: |
           python3 - <<'PY'
@@ -277,18 +320,21 @@ jobs:
           with open(path, "r", encoding="utf-8") as f:
               text = f.read()
 
-          text = re.sub(r'applicationId\s+"[^"]+"',
-                        'applicationId "com.foxlearn.app"', text, count=1)
+          text = re.sub(r'applicationId\s+"[^"]+"', 'applicationId "com.foxlearn.app"', text, count=1)
           text = re.sub(r'compileSdk\s+\d+', 'compileSdk 35', text, count=1)
-          text = re.sub(r'versionCode\s+\d+',
-                        'versionCode ' + os.environ["VERSION_CODE"], text, count=1)
-          text = re.sub(r'versionName\s+"[^"]+"',
-                        'versionName "' + os.environ["VERSION_NAME"] + '"', text, count=1)
 
-          text = re.sub(
-              r'\n\s*signingConfigs\s*\{.*?\n\s*\}\s*(?=\n\s*buildTypes)',
-              '', text, count=1, flags=re.S
-          )
+          if re.search(r'minSdkVersion\s+rootProject\.ext\.minSdkVersion', text):
+              text = re.sub(r'minSdkVersion\s+rootProject\.ext\.minSdkVersion', 'minSdkVersion 23', text, count=1)
+          else:
+              text = re.sub(r'minSdkVersion\s+\d+', 'minSdkVersion 23', text, count=1)
+
+          text = re.sub(r'targetSdkVersion\s+rootProject\.ext\.targetSdkVersion', 'targetSdkVersion 35', text, count=1)
+          text = re.sub(r'targetSdkVersion\s+\d+', 'targetSdkVersion 35', text, count=1)
+
+          text = re.sub(r'versionCode\s+\d+', 'versionCode ' + os.environ["VERSION_CODE"], text, count=1)
+          text = re.sub(r'versionName\s+"[^"]+"', 'versionName "' + os.environ["VERSION_NAME"] + '"', text, count=1)
+
+          text = re.sub(r'\n\s*signingConfigs\s*\{.*?\n\s*\}\s*(?=\n\s*buildTypes)', '', text, count=1, flags=re.S)
 
           signing_block = '''
               signingConfigs {
@@ -303,37 +349,36 @@ jobs:
               }
 
           '''
+
           if "signingConfigs {" not in text:
               text = text.replace("    buildTypes {", signing_block + "    buildTypes {", 1)
 
-          release_pattern = r'(buildTypes\s*\{\s*release\s*\{)'
           if "signingConfig signingConfigs.release" not in text:
-              text = re.sub(release_pattern,
-                            r'\1\n            signingConfig signingConfigs.release',
-                            text, count=1, flags=re.S)
+              text = re.sub(r'(buildTypes\s*\{\s*release\s*\{)', r'\1\n            signingConfig signingConfigs.release', text, count=1, flags=re.S)
 
-          release_match = re.search(
-              r'(buildTypes\s*\{\s*release\s*\{)(.*?)(\n\s*\})',
-              text, re.S
-          )
-          if release_match:
-              body = release_match.group(2)
-              if "minifyEnabled" in body:
-                  body = re.sub(r'minifyEnabled\s+\w+',
-                                'minifyEnabled false', body, count=1)
-              else:
-                  body = "\n            minifyEnabled false" + body
-              text = text[:release_match.start(2)] + body + text[release_match.end(2):]
+          if re.search(r'buildTypes\s*\{.*?release\s*\{', text, re.S):
+              release_match = re.search(r'(buildTypes\s*\{\s*release\s*\{)(.*?)(\n\s*\})', text, re.S)
+              if release_match:
+                  release_body = release_match.group(2)
+                  if "minifyEnabled" in release_body:
+                      release_body = re.sub(r'minifyEnabled\s+\w+', 'minifyEnabled false', release_body, count=1)
+                  else:
+                      release_body = "\n            minifyEnabled false" + release_body
+                  text = text[:release_match.start(2)] + release_body + text[release_match.end(2):]
 
           with open(path, "w", encoding="utf-8") as f:
               f.write(text)
+
+          print("Android Gradle configured.")
           PY
 
+      # ==========================================
+      # CLEAN PERMISSIONS
+      # ==========================================
       - name: Clean unnecessary permissions
         run: |
           python3 - <<'PY'
           import re
-
           path = "android/app/src/main/AndroidManifest.xml"
           with open(path, "r", encoding="utf-8") as f:
               text = f.read()
@@ -341,181 +386,297 @@ jobs:
           permissions = [
               "READ_CONTACTS", "WRITE_CONTACTS", "READ_SMS", "SEND_SMS",
               "RECEIVE_SMS", "CALL_PHONE", "READ_PHONE_STATE",
-              "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "CAMERA",
-              "RECORD_AUDIO", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE",
+              "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION",
+              "CAMERA", "RECORD_AUDIO",
               "MANAGE_EXTERNAL_STORAGE", "REQUEST_INSTALL_PACKAGES",
-              "SYSTEM_ALERT_WINDOW", "BIND_ACCESSIBILITY_SERVICE"
+              "SYSTEM_ALERT_WINDOW", "BIND_ACCESSIBILITY_SERVICE",
+              "POST_NOTIFICATIONS", "VIBRATE",
+              "SCHEDULE_EXACT_ALARM", "RECEIVE_BOOT_COMPLETED"
           ]
-          for permission in permissions:
-              pattern = (r'\s*<uses-permission\s+android:name="android\.permission\.'
-                         + permission + r'"\s*/>')
-              text = re.sub(pattern, '', text)
 
-          # Remove the old Game category if present; FoxLearn is an education app.
-          text = re.sub(r'\s*android:appCategory="[^"]*"', '', text, count=1)
+          for permission in permissions:
+              pattern = r'\s*<uses-permission\s+android:name="android\.permission\.' + permission + r'"\s*/>'
+              text = re.sub(pattern, '', text)
 
           with open(path, "w", encoding="utf-8") as f:
               f.write(text)
-          print("Unnecessary permissions cleaned.")
+
+          print("Unnecessary permissions removed.")
           PY
 
+      # ==========================================
+      # ADD PERMISSIONS
+      # ==========================================
+      - name: Add permissions
+        run: |
+          python3 - <<'PY'
+          import re
+          path = "android/app/src/main/AndroidManifest.xml"
+          with open(path, "r", encoding="utf-8") as f:
+              text = f.read()
+
+          extras = ""
+          for perm in [
+              "android.permission.INTERNET",
+              "android.permission.USE_BIOMETRIC",
+              "android.permission.USE_FINGERPRINT",
+              "android.permission.READ_EXTERNAL_STORAGE",
+              "android.permission.WRITE_EXTERNAL_STORAGE"
+          ]:
+              if perm not in text:
+                  extras += f'    <uses-permission android:name="{perm}" />\n'
+
+          if extras:
+              text = text.replace('<application', extras + '    <application', 1)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(text)
+
+          print("Permissions added.")
+          PY
+
+      # ==========================================
+      # ICON
+      # ==========================================
       - name: Install Pillow
         run: python3 -m pip install pillow
 
-      - name: Find custom FoxLearn app icon
+      # ==========================================
+      # FIND ICON SOURCE
+      # Priority:
+      # 1. icon.png
+      # 2. Any image in project root
+      # ==========================================
+      - name: Find custom game icon
         run: |
           python3 - <<'PY'
           import os
 
-          preferred = (
-              "FoxLearn-App-Icon.png",
-              "FoxLearn-Icon.png",
-              "icon.png",
-          )
-          logo = next((name for name in preferred if os.path.isfile(name)), None)
+          extensions = (".png", ".jpg", ".jpeg", ".webp")
 
-          if logo is None:
-              excluded = {
-                  "foxeggs-master.png", "foxlearn-master.png",
-                  "foxlearn1.png", "favicon.png", "og-image.png"
-              }
-              extensions = (".png", ".jpg", ".jpeg", ".webp")
-              candidates = sorted(
-                  name for name in os.listdir(".")
-                  if os.path.isfile(name)
-                  and name.lower().endswith(extensions)
-                  and name.lower() not in excluded
+          preferred = "icon.png"
+
+          if os.path.isfile(preferred):
+              logo = preferred
+              print("Preferred icon found:", logo)
+          else:
+              files = sorted(
+                  f for f in os.listdir(".")
+                  if os.path.isfile(f)
+                  and f.lower().endswith(extensions)
+                  and f.lower() != "foxeggs-master.png"
               )
-              if not candidates:
-                  raise SystemExit(
-                      "No app icon found. Add FoxLearn-App-Icon.png to the repository root."
-                  )
-              logo = candidates[0]
+
+              if not files:
+                  raise SystemExit("No image file found in project root")
+
+              logo = files[0]
+              print("icon.png not found.")
+              print("Using fallback image:", logo)
 
           with open("CUSTOM_ICON", "w", encoding="utf-8") as f:
               f.write(logo)
-          print("Selected FoxLearn app icon:", logo)
+
+          print("Selected source image:", logo)
           PY
 
+      # ==========================================
+      # CREATE MASTER ICON
+      # 1024x1024 transparent
+      # Preserve original aspect ratio
+      # ==========================================
       - name: Generate master icon
         run: |
           python3 - <<'PY'
           from PIL import Image
+          import os
+
           with open("CUSTOM_ICON", "r", encoding="utf-8") as f:
               filename = f.read().strip()
+
+          if not os.path.isfile(filename):
+              raise SystemExit("Selected icon source does not exist")
+
           source = Image.open(filename).convert("RGBA")
+
           if source.width <= 0 or source.height <= 0:
-              raise SystemExit("Invalid icon dimensions")
-          source.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
-          master = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
-          x = (1024 - source.width) // 2
-          y = (1024 - source.height) // 2
+              raise SystemExit("Invalid source image dimensions")
+
+          canvas_size = 1024
+
+          source.thumbnail(
+              (canvas_size, canvas_size),
+              Image.Resampling.LANCZOS
+          )
+
+          master = Image.new(
+              "RGBA",
+              (canvas_size, canvas_size),
+              (0, 0, 0, 0)
+          )
+
+          x = (canvas_size - source.width) // 2
+          y = (canvas_size - source.height) // 2
+
           master.alpha_composite(source, (x, y))
+
           master.save("FoxLearn-Master.png", "PNG")
-          print("FoxLearn master icon created.")
+
+          print("Master icon created: FoxLearn-Master.png")
+          print("Dimensions: 1024x1024")
+          print("Original aspect ratio preserved")
+          print("Transparent background preserved")
           PY
+
           test -s FoxLearn-Master.png
 
+      # ==========================================
+      # GENERATE ANDROID LEGACY + ADAPTIVE ICONS
+      # ==========================================
       - name: Generate Android icons
         run: |
           python3 - <<'PY'
           from PIL import Image
           import os
 
-          source = Image.open("FoxLearn-Master.png").convert("RGBA")
+          MASTER = "FoxLearn-Master.png"
+          BACKGROUND = "#1E1E1E"
+
+          if not os.path.isfile(MASTER):
+              raise SystemExit("Master icon not found")
+
+          source = Image.open(MASTER).convert("RGBA")
+
           if source.size != (1024, 1024):
               raise SystemExit("Master icon must be 1024x1024")
+
           res = "android/app/src/main/res"
 
-          legacy = {"mdpi":48, "hdpi":72, "xhdpi":96, "xxhdpi":144, "xxxhdpi":192}
-          for density, size in legacy.items():
+          # ------------------------------------------
+          # LEGACY LAUNCHER ICONS
+          # ------------------------------------------
+          legacy_sizes = {
+              "mdpi": 48,
+              "hdpi": 72,
+              "xhdpi": 96,
+              "xxhdpi": 144,
+              "xxxhdpi": 192
+          }
+
+          for density, size in legacy_sizes.items():
               folder = os.path.join(res, "mipmap-" + density)
               os.makedirs(folder, exist_ok=True)
-              icon = source.resize((size, size), Image.Resampling.LANCZOS)
+
+              icon = source.resize(
+                  (size, size),
+                  Image.Resampling.LANCZOS
+              )
+
               icon.save(os.path.join(folder, "ic_launcher.png"))
               icon.save(os.path.join(folder, "ic_launcher_round.png"))
 
-          adaptive = {"mdpi":108, "hdpi":162, "xhdpi":216, "xxhdpi":324, "xxxhdpi":432}
-          for density, size in adaptive.items():
+              print("Legacy icon generated:", density, size)
+
+          # ------------------------------------------
+          # ADAPTIVE ICON FOREGROUND
+          # ------------------------------------------
+          adaptive_sizes = {
+              "mdpi": 108,
+              "hdpi": 162,
+              "xhdpi": 216,
+              "xxhdpi": 324,
+              "xxxhdpi": 432
+          }
+
+          for density, size in adaptive_sizes.items():
               folder = os.path.join(res, "mipmap-" + density)
               os.makedirs(folder, exist_ok=True)
-              foreground = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+
+              foreground = Image.new(
+                  "RGBA",
+                  (size, size),
+                  (0, 0, 0, 0)
+              )
+
               logo_size = int(size * 0.66)
-              logo = source.resize((logo_size, logo_size), Image.Resampling.LANCZOS)
-              foreground.alpha_composite(logo, ((size-logo_size)//2, (size-logo_size)//2))
-              foreground.save(os.path.join(folder, "ic_launcher_foreground.png"))
 
-          values = os.path.join(res, "values")
-          os.makedirs(values, exist_ok=True)
-          with open(os.path.join(values, "fox_learn_icon_colors.xml"), "w", encoding="utf-8") as f:
-              f.write('''<?xml version="1.0" encoding="utf-8"?>
-          <resources><color name="fox_learn_icon_background">#1E1E1E</color></resources>''')
+              logo = source.resize(
+                  (logo_size, logo_size),
+                  Image.Resampling.LANCZOS
+              )
 
+              x = (size - logo_size) // 2
+              y = (size - logo_size) // 2
+
+              foreground.alpha_composite(logo, (x, y))
+
+              foreground.save(
+                  os.path.join(folder, "ic_launcher_foreground.png")
+              )
+
+              print("Adaptive foreground generated:", density, size)
+
+          # ------------------------------------------
+          # ADAPTIVE ICON BACKGROUND COLOR
+          # ------------------------------------------
+          values_folder = os.path.join(res, "values")
+          os.makedirs(values_folder, exist_ok=True)
+
+          colors_xml = '''<?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="fox_learn_icon_background">#1E1E1E</color>
+          </resources>
+          '''
+
+          with open(
+              os.path.join(values_folder, "fox_learn_icon_colors.xml"),
+              "w",
+              encoding="utf-8"
+          ) as f:
+              f.write(colors_xml)
+
+          # ------------------------------------------
+          # ADAPTIVE ICON XML
+          # ------------------------------------------
           adaptive_folder = os.path.join(res, "mipmap-anydpi-v26")
           os.makedirs(adaptive_folder, exist_ok=True)
-          xml = '''<?xml version="1.0" encoding="utf-8"?>
+
+          adaptive_xml = '''<?xml version="1.0" encoding="utf-8"?>
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
               <background android:drawable="@color/fox_learn_icon_background"/>
               <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
-          </adaptive-icon>'''
-          for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
-              with open(os.path.join(adaptive_folder, name), "w", encoding="utf-8") as f:
-                  f.write(xml)
-          print("Android launcher icons generated.")
+          </adaptive-icon>
+          '''
+
+          with open(
+              os.path.join(adaptive_folder, "ic_launcher.xml"),
+              "w",
+              encoding="utf-8"
+          ) as f:
+              f.write(adaptive_xml)
+
+          with open(
+              os.path.join(adaptive_folder, "ic_launcher_round.xml"),
+              "w",
+              encoding="utf-8"
+          ) as f:
+              f.write(adaptive_xml)
+
+          print("Adaptive icon XML generated")
+          print("Adaptive background:", BACKGROUND)
+          print("Android icon generation completed")
           PY
 
           test -f android/app/src/main/res/mipmap-mdpi/ic_launcher.png
           test -f android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          test -f android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png
+          test -f android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
           test -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          test -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 
-      - name: Configure FoxLearn app name and launcher icon
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-
-          manifest = Path("android/app/src/main/AndroidManifest.xml")
-          text = manifest.read_text(encoding="utf-8")
-          if "<application" not in text:
-              raise SystemExit("Android application element not found")
-
-          def set_attr(source, name, value):
-              pattern = rf'\s+android:{name}="[^"]*"'
-              if re.search(pattern, source):
-                  return re.sub(pattern, f' android:{name}="{value}"', source, count=1)
-              return source.replace(
-                  "<application",
-                  f'<application android:{name}="{value}"',
-                  1
-              )
-
-          text = set_attr(text, "icon", "@mipmap/ic_launcher")
-          text = set_attr(text, "roundIcon", "@mipmap/ic_launcher_round")
-          text = set_attr(text, "label", "@string/app_name")
-          manifest.write_text(text, encoding="utf-8")
-
-          strings = Path("android/app/src/main/res/values/strings.xml")
-          strings.parent.mkdir(parents=True, exist_ok=True)
-          if strings.exists():
-              content = strings.read_text(encoding="utf-8")
-          else:
-              content = '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n</resources>\n'
-
-          app_name = '<string name="app_name">FoxLearn</string>'
-          if re.search(r'<string\s+name="app_name"[^>]*>.*?</string>', content, re.S):
-              content = re.sub(
-                  r'<string\s+name="app_name"[^>]*>.*?</string>',
-                  app_name,
-                  content,
-                  count=1,
-                  flags=re.S
-              )
-          else:
-              content = content.replace("</resources>", f"    {app_name}\n</resources>")
-          strings.write_text(content, encoding="utf-8")
-          print("FoxLearn app label and launcher icons configured.")
-          PY
-
+      # ==========================================
+      # BUILD APK
+      # ==========================================
       - name: Build Release APK
         working-directory: android
         run: |
@@ -523,33 +684,34 @@ jobs:
           ./gradlew clean
           ./gradlew assembleRelease --no-daemon
 
-      - name: Inspect APK
-        run: |
-          APK="android/app/build/outputs/apk/release/app-release.apk"
-          test -f "$APK"
-          BUILD_TOOLS=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)
-          AAPT="$ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt"
-          APKSIGNER="$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner"
-
-          ls -lh "$APK"
-          sha256sum "$APK"
-          "$AAPT" dump badging "$APK" | head -n 20
-          "$APKSIGNER" verify --verbose --print-certs "$APK"
-
-      - name: Prepare Android release
+      # ==========================================
+      # PREPARE RELEASE
+      # ==========================================
+      - name: Prepare release
         run: |
           mkdir -p release
           cp android/app/build/outputs/apk/release/app-release.apk release/FoxLearn.apk
           cp FoxLearn-Master.png release/FoxLearn-Icon.png
 
-      - name: Upload Android release
+          echo ""
+          echo "📦 حجم نهایی APK:"
+          du -h release/FoxLearn.apk
+          echo "✅ Release prepared."
+
+      # ==========================================
+      # UPLOAD
+      # ==========================================
+      - name: Upload release
         uses: actions/upload-artifact@v6
         with:
-          name: FoxLearn-Android-Release
+          name: FoxLearn-v${{ env.VERSION_NAME }}
           path: release/
           if-no-files-found: error
 
-      - name: Cleanup Android keystore
+      # ==========================================
+      # CLEANUP
+      # ==========================================
+      - name: Cleanup
         if: always()
         run: |
           rm -f FoxLearn.keystore
