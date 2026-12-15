@@ -675,6 +675,42 @@ jobs:
           test -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 
       # ==========================================
+      # MAVEN CENTRAL MIRROR (fix 429 Too Many Requests)
+      # ==========================================
+      - name: Use Google Maven Central Mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/maven-mirror.gradle <<'EOF'
+          def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def centralPattern = ~/^https:\/\/(repo\.maven\.apache\.org|repo1\.maven\.org)\/maven2\/?/
+
+          def routeRepos = { RepositoryHandler repos ->
+              repos.all { repo ->
+                  if (repo instanceof MavenArtifactRepository &&
+                      repo.url.toString() =~ centralPattern) {
+                      repo.url = mirrorUrl
+                  }
+              }
+          }
+
+          settingsEvaluated { settings ->
+              routeRepos(settings.pluginManagement.repositories)
+              routeRepos(settings.dependencyResolutionManagement.repositories)
+          }
+
+          allprojects { project ->
+              routeRepos(project.buildscript.repositories)
+              routeRepos(project.repositories)
+          }
+          EOF
+          echo "Maven Central mirror configured."
+
+      - name: Configure Gradle retries
+        run: |
+          echo "org.gradle.internal.repository.max.retries=6" >> ~/.gradle/gradle.properties
+          echo "org.gradle.internal.repository.initial.backoff=5000" >> ~/.gradle/gradle.properties
+
+      # ==========================================
       # BUILD APK
       # ==========================================
       - name: Build Release APK
