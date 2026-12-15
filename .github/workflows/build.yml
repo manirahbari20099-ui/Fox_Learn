@@ -61,16 +61,58 @@ jobs:
 
       # ==========================================
       # PREPARE APP
+      # Copies index.html + all root files (incl. .txt)
       # ==========================================
       - name: Prepare app
         run: |
-          test -f index.html
+          set -euo pipefail
+          test -s index.html
 
           rm -rf www
           mkdir -p www
 
-          cp index.html www/index.html
+          python3 - <<'PY'
+          import os
+          import shutil
 
+          source = os.path.abspath(".")
+          target = os.path.join(source, "www")
+
+          excluded_dirs = {
+              ".git", ".github", ".gradle", ".idea", "node_modules",
+              "android", "windows", "src-tauri", "www", "release",
+              "dist", "build", "__pycache__"
+          }
+
+          excluded_files = {
+              "package-lock.json", "yarn.lock", "pnpm-lock.yaml",
+              "FoxLearn.keystore", "CUSTOM_ICON"
+          }
+
+          for name in os.listdir(source):
+              if name in excluded_dirs or name in excluded_files:
+                  continue
+              src = os.path.join(source, name)
+              dst = os.path.join(target, name)
+              if os.path.isdir(src):
+                  shutil.copytree(src, dst, dirs_exist_ok=True)
+              elif os.path.isfile(src):
+                  shutil.copy2(src, dst)
+
+          if not os.path.isfile(os.path.join(target, "index.html")):
+              raise SystemExit("www/index.html was not created")
+
+          txt_files = sorted(
+              f for f in os.listdir(target)
+              if f.lower().endswith(".txt")
+          )
+          print("Copied files into www/")
+          print("TXT files in www/:", len(txt_files))
+          for f in txt_files:
+              print("  -", f)
+          PY
+
+          test -s www/index.html
           echo "✅ Files copied."
 
       # ==========================================
