@@ -224,4 +224,76 @@ const savedLanguage = localStorage.getItem('foxlearn-language');
 applyLanguage(savedLanguage === 'fa' ? 'fa' : 'en');
 renderSettings();
 
+
+/* FOXLEARN_ANDROID_BACK_NAVIGATION
+   One navigation stack shared by in-app Back controls, browser Back,
+   and the Android WebView bridge. */
+(function installFoxLearnBackNavigation(){
+  const originalGo = window.go;
+  if (typeof originalGo !== 'function') return;
+
+  const navigationStack = ['home'];
+  let handlingBack = false;
+
+  function showView(target){
+    originalGo(target);
+  }
+
+  // Route every existing go('...') call through the same navigation stack.
+  window.go = function(target){
+    if (typeof target !== 'string' || !target) return;
+    if (target === view) {
+      showView(target);
+      return;
+    }
+
+    const previousIndex = navigationStack.lastIndexOf(target);
+    if (previousIndex >= 0) {
+      navigationStack.splice(previousIndex + 1);
+    } else {
+      navigationStack.push(target);
+    }
+
+    showView(target);
+  };
+
+  // true means an internal screen was handled; false means the app is at Home.
+  window.foxLearnHandleBack = function(){
+    if (handlingBack) return view !== 'home';
+    if (navigationStack.length <= 1 || view === 'home') return false;
+
+    handlingBack = true;
+    navigationStack.pop();
+    const previous = navigationStack[navigationStack.length - 1] || 'home';
+    showView(previous);
+    handlingBack = false;
+    return true;
+  };
+
+  // Also support browser/device Back when the WebView does not intercept it.
+  try {
+    history.replaceState({ foxLearnNavigation: true }, '', location.href);
+    window.addEventListener('popstate', function(){
+      const handled = window.foxLearnHandleBack();
+      if (handled) {
+        history.pushState({ foxLearnNavigation: true }, '', location.href);
+      }
+    });
+  } catch (error) {
+    // The in-app and Android bridge navigation still work if History API is unavailable.
+  }
+
+  // Keyboard Back support for browsers and devices with a hardware keyboard.
+  window.addEventListener('keydown', function(event){
+    if (event.key !== 'Escape' && event.key !== 'Backspace') return;
+    const target = event.target;
+    const tag = target && target.tagName ? target.tagName.toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || (target && target.isContentEditable)) return;
+    if (window.foxLearnHandleBack()) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  });
+})();
+
 </script><script>if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}</script></body></html>
