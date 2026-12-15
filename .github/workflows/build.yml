@@ -238,33 +238,29 @@ jobs:
 
       # Only two GitHub Actions secrets are required:
       # KEYSTORE_BASE64 and KEYSTORE_PASSWORD.
-      # The key alias is detected from the keystore; key password is assumed
-      # to be the same as the keystore password.
-      - name: Load FoxLearn signing keystore
+      # Read and install the keystore using the same method as the original Fox Eggs workflow.
+      - name: Load existing keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          set -euo pipefail
           test -n "$KEYSTORE_BASE64"
-          test -n "$KEYSTORE_PASSWORD"
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > FoxLearn.keystore
+          echo "$KEYSTORE_BASE64" | base64 --decode > FoxLearn.keystore
           test -s FoxLearn.keystore
+
           mkdir -p android/app
           cp FoxLearn.keystore android/app/FoxLearn.keystore
 
-          KEY_ALIAS=$(keytool -list -v \
-            -keystore FoxLearn.keystore \
-            -storepass "$KEYSTORE_PASSWORD" \
-            | awk -F': ' '/^Alias name: / { if (!found) { alias=$2; found=1 } } END { if (found) print alias }')
-          test -n "$KEY_ALIAS"
-          echo "FOXLEARN_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+      - name: Configure signing properties
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_PASSWORD"
 
           cat >> android/gradle.properties <<EOF
 
           FOXLEARN_KEYSTORE_FILE=FoxLearn.keystore
           FOXLEARN_KEYSTORE_PASSWORD=${KEYSTORE_PASSWORD}
-          FOXLEARN_KEY_ALIAS=${KEY_ALIAS}
+          FOXLEARN_KEY_ALIAS=foxeggs
           FOXLEARN_KEY_PASSWORD=${KEYSTORE_PASSWORD}
           EOF
 
