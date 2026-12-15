@@ -81,6 +81,12 @@ body{background:radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--accent)
 @media(max-width:560px){.top{position:sticky;top:7px;z-index:30;padding:9px 10px;border-radius:20px;margin:7px 0 18px;background:linear-gradient(115deg,color-mix(in srgb,var(--accent) 27%,var(--surface)),color-mix(in srgb,var(--accent2) 15%,var(--surface)) 62%,var(--surface));backdrop-filter:blur(22px)}.top-actions{gap:5px}.top-actions .soft{min-width:39px;padding:8px 9px}.brand{gap:8px}}
 [data-theme=light] .top{box-shadow:0 12px 30px color-mix(in srgb,var(--accent) 12%,transparent)}
 
+
+#cloudAccountCard input{width:100%;min-width:0;padding:13px 14px;border:1px solid var(--line);border-radius:13px;background:var(--surface2);color:var(--text);outline:none}
+#cloudAccountCard input:focus{border-color:var(--purple);box-shadow:0 0 0 3px #9075ff20}
+#cloudAccountCard [hidden]{display:none!important}
+#accountMessage[data-kind="error"]{color:var(--pink)}
+#accountMessage[data-kind="success"]{color:var(--green)}
 </style></head>
 <body><div class="app">
 <header class="top"><div class="brand"><div class="logo" id="headerAvatar" aria-label="FoxLearn profile avatar">🦊</div><span>Fox<span style="color:var(--cyan)">Learn</span></span></div><div class="top-actions"><button class="soft" id="langBtn" aria-label="Language">EN</button><button class="soft theme" id="themeBtn" aria-label="Theme">☀️</button><button class="soft" onclick="go('settings')" aria-label="Appearance">⚙️</button><button class="soft" onclick="go('profile')" aria-label="Profile">👤</button></div></header>
@@ -102,6 +108,31 @@ body{background:radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--accent)
 <div class="profile-layout"><section class="profile-card"><div class="profile-head"><div class="avatar" id="profileAvatar">🦊</div><div><div class="eyebrow" data-i18n="personalSpace">PERSONAL SPACE</div><h2 id="profileDisplayName" style="margin:5px 0">Learner</h2><p class="muted" id="profileTagline" style="margin:0">Your learning journey starts here.</p></div></div>
 <form id="profileForm" class="profile-form"><div class="field"><label data-i18n="displayName">Display name</label><input id="pName" maxlength="40" placeholder="Your name"></div><div class="field"><label data-i18n="country">Country / Where are you from?</label><input id="pCountry" maxlength="80" placeholder="Your country"></div><div class="field"><label data-i18n="age">Age</label><input id="pAge" type="number" min="5" max="120" placeholder="Age"></div><div class="field"><label data-i18n="avatarPhoto">Profile photo</label><input id="pPhoto" type="file" accept="image/*"></div><div class="field full"><label data-i18n="bio">About me</label><textarea id="pBio" maxlength="500" placeholder="Tell us about your goals, interests and learning style..."></textarea></div><div class="field full"><button class="primary" type="submit" data-i18n="saveProfile">Save profile</button></div></form></section>
 <aside class="profile-card"><div class="eyebrow">📈 LEARNING ANALYTICS</div><h2 data-i18n="yourProgress">Your progress</h2><div class="stat-grid"><div class="stat-tile"><strong id="statLevels">0</strong><span data-i18n="levelsDone">Levels completed</span></div><div class="stat-tile"><strong id="statCourses">0</strong><span data-i18n="coursesStarted">Courses started</span></div><div class="stat-tile"><strong id="statPercent">0%</strong><span data-i18n="overallProgress">Overall progress</span></div><div class="stat-tile"><strong id="statStreak">0</strong><span data-i18n="learningDays">Learning days*</span></div></div><div class="progress" style="height:10px;margin:18px 0"><span id="profileProgressBar" style="width:0%"></span></div><div id="profileCourseProgress"></div><div class="profile-badges" id="profileBadges"></div><p class="muted" style="font-size:11px;line-height:1.7" data-i18n="progressNote">*Learning days are recorded on this device when you complete a level.</p></aside></div>
+
+<div class="profile-card" id="cloudAccountCard" style="margin-top:18px">
+  <div class="eyebrow">☁️ <span data-account-label="eyebrow">CLOUD ACCOUNT</span></div>
+  <h2 data-account-label="title" style="margin:8px 0">FoxLearn account</h2>
+  <p class="muted" id="accountHint" style="line-height:1.8;margin-top:0">Create an account to sync your learning progress across devices.</p>
+  <div id="accountSignedOut">
+    <div class="profile-form" style="margin-top:16px">
+      <div class="field"><label for="accountUsername" data-account-label="username">Username</label><input id="accountUsername" autocomplete="username" maxlength="24" placeholder="3–24 characters: a-z, 0-9, _"></div>
+      <div class="field"><label for="accountPassword" data-account-label="password">Password</label><input id="accountPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="At least 10 characters"></div>
+      <div class="field full" style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="primary" type="button" id="accountRegister" data-account-label="register">Create account</button>
+        <button class="ghost" type="button" id="accountLogin" data-account-label="login">Log in</button>
+      </div>
+    </div>
+  </div>
+  <div id="accountSignedIn" hidden>
+    <div class="learning-tip" style="margin:14px 0"><b id="accountUserName"></b><p class="muted" id="accountSyncState" style="margin:6px 0 0"></p></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="primary" type="button" id="accountSync" data-account-label="sync">Sync progress</button>
+      <button class="ghost" type="button" id="accountLogout" data-account-label="logout">Log out</button>
+    </div>
+  </div>
+  <p id="accountMessage" class="muted" role="status" aria-live="polite" style="margin:14px 0 0;line-height:1.8"></p>
+</div>
+
 </section>
 <section id="settingsView" class="view"><button class="back" onclick="go('home')">← <span data-i18n="backHome">Home</span></button><div class="section-head"><div><div class="eyebrow">MAKE IT YOURS</div><h2 data-i18n="appearanceTitle">Appearance & language</h2></div></div><div class="settings-layout"><section class="settings-card"><div class="eyebrow">🎨 COLOR STUDIO</div><h2 data-i18n="accentColor">Choose your accent color</h2><p class="muted" data-i18n="colorHint">15 colors. Your choice is saved on this device.</p><div class="palette" id="palette"></div><div class="eyebrow">🪄 EXPERIENCE</div><h2 data-i18n="designStyle">Choose a visual style</h2><p class="muted" data-i18n="designHint">Switch the whole app between six design systems.</p><div class="design-grid" id="designGrid"></div></section><section class="settings-card"><div class="eyebrow">🌐 LANGUAGE</div><h2 data-i18n="appLanguage">App language</h2><p class="muted" data-i18n="languageHint">Choose Persian or English.</p><div class="field"><label data-i18n="language">Language</label><select id="languageSelect"><option value="en">English</option><option value="fa">فارسی</option></select></div><div class="learning-tip" style="margin-top:18px">✨ <b data-i18n="personalizeTip">Your color, style and language preferences stay saved on this device.</b></div><button class="ghost" style="width:100%;margin-top:12px" onclick="resetAppearance()" data-i18n="resetAppearance">Reset appearance</button></section></div></section>
 </main></div>
@@ -132,7 +163,7 @@ $('lessonContent').innerHTML=`<div class="eyebrow">${t('level')} ${n} · ${esc(i
 $('lessonQuizCta').onclick=startQuiz;go('lesson')}
 
 function startQuiz(){let l=currentData.levels[currentLevel-1],pool=lang==='en'?(l.questions||l.question_bank||[]):(l.question_bank||l.questions||[]);let key='foxlearn-seen-v4-'+currentCourse.id+'-'+currentLevel,seen=JSON.parse(localStorage.getItem(key)||'[]');let idOf=(q,i)=>q.id||q.q+'-'+i;let fresh=pool.filter((q,i)=>!seen.includes(idOf(q,i)));let used=fresh.slice();if(used.length<20){let recycled=pool.filter((q,i)=>seen.includes(idOf(q,i)));for(let i=recycled.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[recycled[i],recycled[j]]=[recycled[j],recycled[i]]}used=used.concat(recycled.slice(0,20-used.length))}for(let i=used.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[used[i],used[j]]=[used[j],used[i]]}quiz=used.slice(0,20);answers={};$('quizTitle').textContent=(lang==='en'?'Level ':'سطح ')+currentLevel+' · '+(lang==='en'?(l.topic_en||l.topic):l.topic);$('quizQuestions').innerHTML=quiz.map((q,i)=>`<div class="q-card" id="qcard${i}"><div class="eyebrow">${t('question')} ${i+1}</div><h3>${esc(lang==='en'?(q.q_en||q.q):q.q)}</h3>${(lang==='en'?(q.options_en||q.options):q.options).map((o,j)=>`<label class="option"><input type="radio" name="answer${i}" value="${j}"><span>${esc(o)}</span></label>`).join('')}<div class="feedback" id="feedback${i}"></div></div>`).join('');document.querySelectorAll('#quizQuestions input').forEach(inp=>inp.onchange=e=>{let i=Number(e.target.name.replace('answer',''));answers[i]=Number(e.target.value);$('quizProgress').textContent=Object.keys(answers).length+' / 20';$('quizBar').style.width=(Object.keys(answers).length/20*100)+'%'});$('quizProgress').textContent='0 / 20';$('quizBar').style.width='0%';$('submitQuiz').disabled=false;go('quiz')}
-$('submitQuiz').onclick=()=>{if(Object.keys(answers).length!==20){toast(lang==='en'?'Answer all 20 questions first.':'ابتدا به هر ۲۰ پرسش پاسخ بده.');return}let score=0;quiz.forEach((q,i)=>{let ok=answers[i]===q.a;if(ok)score++;let f=$('feedback'+i);f.textContent=(ok?'✓ ':'✕ ')+(lang==='en'?(q.why_en||q.why):(q.why||''));f.style.color=ok?'var(--green)':'var(--pink)'});let passed=score>=14;lastPassed=passed;$('score').textContent=score+'/20';$('resultTitle').textContent=passed?(lang==='en'?'Level completed!':'سطح با موفقیت تکمیل شد!'):(lang==='en'?'Keep practicing':'نیاز به تمرین بیشتر');$('resultText').textContent=passed?t('pass'):t('fail');$('resultAction').textContent=passed?t('continue'):t('retry');$('resultAction').onclick=()=>{if(passed){let p=progress();p[currentCourse.id]=p[currentCourse.id]||[];if(!p[currentCourse.id].includes(currentLevel))p[currentCourse.id].push(currentLevel);localStorage.setItem('foxlearn-progress-v3',JSON.stringify(p));openCourse(currentCourse.id)}else startQuiz()};let key='foxlearn-seen-v4-'+currentCourse.id+'-'+currentLevel;let seen=JSON.parse(localStorage.getItem(key)||'[]');localStorage.setItem(key,JSON.stringify([...new Set(seen.concat(quiz.map((q,i)=>q.id||q.q+'-'+i)))]));go('result')};
+$('submitQuiz').onclick=()=>{if(Object.keys(answers).length!==20){toast(lang==='en'?'Answer all 20 questions first.':'ابتدا به هر ۲۰ پرسش پاسخ بده.');return}let score=0;quiz.forEach((q,i)=>{let ok=answers[i]===q.a;if(ok)score++;let f=$('feedback'+i);f.textContent=(ok?'✓ ':'✕ ')+(lang==='en'?(q.why_en||q.why):(q.why||''));f.style.color=ok?'var(--green)':'var(--pink)'});let passed=score>=14;lastPassed=passed;$('score').textContent=score+'/20';$('resultTitle').textContent=passed?(lang==='en'?'Level completed!':'سطح با موفقیت تکمیل شد!'):(lang==='en'?'Keep practicing':'نیاز به تمرین بیشتر');$('resultText').textContent=passed?t('pass'):t('fail');$('resultAction').textContent=passed?t('continue'):t('retry');$('resultAction').onclick=()=>{if(passed){let p=progress();p[currentCourse.id]=p[currentCourse.id]||[];if(!p[currentCourse.id].includes(currentLevel))p[currentCourse.id].push(currentLevel);localStorage.setItem('foxlearn-progress-v3',JSON.stringify(p));if(window.FoxLearnCloud)window.FoxLearnCloud.schedule();openCourse(currentCourse.id)}else startQuiz()};let key='foxlearn-seen-v4-'+currentCourse.id+'-'+currentLevel;let seen=JSON.parse(localStorage.getItem(key)||'[]');localStorage.setItem(key,JSON.stringify([...new Set(seen.concat(quiz.map((q,i)=>q.id||q.q+'-'+i)))]));go('result')};
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2600)}
 $('langBtn').onclick=()=>{lang=lang==='en'?'fa':'en';localStorage.setItem('foxlearn-language',lang);setLanguage()};$('themeBtn').onclick=()=>{let th=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=th;localStorage.setItem('foxlearn-theme',th)};document.documentElement.dataset.theme=localStorage.getItem('foxlearn-theme')||'dark';setLanguage();renderCourses();
 
@@ -225,75 +256,166 @@ applyLanguage(savedLanguage === 'fa' ? 'fa' : 'en');
 renderSettings();
 
 
-/* FOXLEARN_ANDROID_BACK_NAVIGATION
-   One navigation stack shared by in-app Back controls, browser Back,
-   and the Android WebView bridge. */
-(function installFoxLearnBackNavigation(){
-  const originalGo = window.go;
-  if (typeof originalGo !== 'function') return;
+/* FoxLearn cloud account + offline-first progress synchronization */
+(function(){
+  const API_BASE = 'https://foxlearn-server-production.up.railway.app';
+  const TOKEN_KEY = 'foxlearn-cloud-token-v1';
+  const USER_KEY = 'foxlearn-cloud-user-v1';
+  const $id = id => document.getElementById(id);
+  let syncTimer = null;
+  let busy = false;
 
-  const navigationStack = ['home'];
-  let handlingBack = false;
-
-  function showView(target){
-    originalGo(target);
-  }
-
-  // Route every existing go('...') call through the same navigation stack.
-  window.go = function(target){
-    if (typeof target !== 'string' || !target) return;
-    if (target === view) {
-      showView(target);
-      return;
+  const labels = {
+    en: {
+      eyebrow:'CLOUD ACCOUNT', title:'FoxLearn account',
+      hint:'Create an account to sync your learning progress across devices. Lessons remain available offline.',
+      username:'Username', password:'Password', register:'Create account',
+      login:'Log in', sync:'Sync progress', logout:'Log out',
+      offline:'Connect to the internet first, then try again.',
+      invalidUser:'Username must be 3–24 characters: English letters, numbers or underscore.',
+      invalidPass:'Password must contain at least 10 characters.',
+      taken:'This username is already taken. Choose another one.',
+      created:'Account created successfully. Your progress is being synchronized.',
+      logged:'You are logged in. Your progress is being synchronized.',
+      badLogin:'Incorrect username or password.',
+      synced:'Your learning progress is synchronized.',
+      syncFail:'Could not synchronize now. Your progress is still saved on this device.',
+      signed:'Signed in as', logging:'Connecting…', creating:'Creating account…',
+      loggedOut:'You have been logged out. Your local learning progress is محفوظ on this device.',
+      server:'The server could not be reached. Try again when you are online.',
+      invalid:'Session expired. Please log in again.'
+    },
+    fa: {
+      eyebrow:'حساب ابری', title:'حساب کاربری فاکس‌لرن',
+      hint:'برای همگام‌سازی پیشرفت یادگیری در دستگاه‌های مختلف حساب بساز. درس‌ها همچنان آفلاین در دسترس هستند.',
+      username:'نام کاربری', password:'رمز عبور', register:'ساخت حساب کاربری',
+      login:'ورود', sync:'همگام‌سازی پیشرفت', logout:'خروج از حساب',
+      offline:'ابتدا به اینترنت وصل شو، بعد تلاش کن.',
+      invalidUser:'نام کاربری باید ۳ تا ۲۴ کاراکتر و شامل حروف انگلیسی، عدد یا زیرخط باشد.',
+      invalidPass:'رمز عبور باید حداقل ۱۰ کاراکتر باشد.',
+      taken:'این نام کاربری قبلاً انتخاب شده است. نام دیگری وارد کن.',
+      created:'حساب با موفقیت ساخته شد. پیشرفتت در حال همگام‌سازی است.',
+      logged:'وارد حساب شدی. پیشرفتت در حال همگام‌سازی است.',
+      badLogin:'نام کاربری یا رمز عبور اشتباه است.',
+      synced:'پیشرفت یادگیری با موفقیت همگام‌سازی شد.',
+      syncFail:'فعلاً همگام‌سازی انجام نشد؛ پیشرفتت روی همین دستگاه ذخیره است.',
+      signed:'واردشده با نام', logging:'در حال اتصال…', creating:'در حال ساخت حساب…',
+      loggedOut:'از حساب خارج شدی. پیشرفت محلی روی این دستگاه باقی می‌ماند.',
+      server:'ارتباط با سرور برقرار نشد. وقتی آنلاین شدی دوباره تلاش کن.',
+      invalid:'نشست ورود منقضی شده است. دوباره وارد حساب شو.'
     }
-
-    const previousIndex = navigationStack.lastIndexOf(target);
-    if (previousIndex >= 0) {
-      navigationStack.splice(previousIndex + 1);
-    } else {
-      navigationStack.push(target);
-    }
-
-    showView(target);
   };
-
-  // true means an internal screen was handled; false means the app is at Home.
-  window.foxLearnHandleBack = function(){
-    if (handlingBack) return view !== 'home';
-    if (navigationStack.length <= 1 || view === 'home') return false;
-
-    handlingBack = true;
-    navigationStack.pop();
-    const previous = navigationStack[navigationStack.length - 1] || 'home';
-    showView(previous);
-    handlingBack = false;
-    return true;
-  };
-
-  // Also support browser/device Back when the WebView does not intercept it.
-  try {
-    history.replaceState({ foxLearnNavigation: true }, '', location.href);
-    window.addEventListener('popstate', function(){
-      const handled = window.foxLearnHandleBack();
-      if (handled) {
-        history.pushState({ foxLearnNavigation: true }, '', location.href);
-      }
-    });
-  } catch (error) {
-    // The in-app and Android bridge navigation still work if History API is unavailable.
+  function L(){return labels[lang==='fa'?'fa':'en'];}
+  function token(){return localStorage.getItem(TOKEN_KEY)||'';}
+  function user(){try{return JSON.parse(localStorage.getItem(USER_KEY)||'null')}catch{return null}}
+  function say(message,kind){const el=$id('accountMessage');if(!el)return;el.textContent=message||'';el.dataset.kind=kind||'';}
+  function status(message){const el=$id('accountSyncState');if(el)el.textContent=message||'';}
+  function paint(){
+    const signed=!!token()&&!!user();
+    $id('accountSignedOut').hidden=signed;
+    $id('accountSignedIn').hidden=!signed;
+    const u=user();
+    if(signed){$id('accountUserName').textContent=L().signed+': '+u.username;status(navigator.onLine?(lang==='fa'?'آماده همگام‌سازی':'Ready to sync'):(lang==='fa'?'آفلاین؛ اطلاعات روی دستگاه ذخیره می‌شود':'Offline; changes stay on this device'));}
+    document.querySelectorAll('[data-account-label]').forEach(el=>{const k=el.dataset.accountLabel;if(L()[k])el.textContent=L()[k]});
+    const hint=$id('accountHint');if(hint)hint.textContent=L().hint;
+    const un=$id('accountUsername'),pw=$id('accountPassword');
+    if(un)un.placeholder=lang==='fa'?'۳ تا ۲۴ کاراکتر؛ حروف انگلیسی، عدد و _':'3–24 characters: a-z, 0-9, _';
+    if(pw)pw.placeholder=lang==='fa'?'حداقل ۱۰ کاراکتر':'At least 10 characters';
   }
-
-  // Keyboard Back support for browsers and devices with a hardware keyboard.
-  window.addEventListener('keydown', function(event){
-    if (event.key !== 'Escape' && event.key !== 'Backspace') return;
-    const target = event.target;
-    const tag = target && target.tagName ? target.tagName.toLowerCase() : '';
-    if (tag === 'input' || tag === 'textarea' || tag === 'select' || (target && target.isContentEditable)) return;
-    if (window.foxLearnHandleBack()) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-  });
+  async function request(path, options={}){
+    const headers={'Content-Type':'application/json',...(options.headers||{})};
+    if(options.auth!==false&&token())headers.Authorization='Bearer '+token();
+    const response=await fetch(API_BASE+path,{...options,headers});
+    let data={};try{data=await response.json()}catch{}
+    if(!response.ok){const e=new Error(data.error||'REQUEST_FAILED');e.status=response.status;e.data=data;throw e;}
+    return data;
+  }
+  function localSnapshot(){
+    let days=[];try{days=JSON.parse(localStorage.getItem('foxlearn-learning-days')||'[]')}catch{}
+    let profile={};try{profile=JSON.parse(localStorage.getItem('foxlearn-profile')||'{}')}catch{}
+    return {courseProgress:progress(),learningDays:days,profile};
+  }
+  function mergeArrays(a,b){return [...new Set([...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])])].sort((x,y)=>Number(x)-Number(y));}
+  function mergeSnapshot(local,remote){
+    remote=remote&&typeof remote==='object'?remote:{};
+    const lp=local.courseProgress||{},rp=remote.courseProgress||{};
+    const merged={};
+    for(const id of new Set([...Object.keys(lp),...Object.keys(rp)]))merged[id]=mergeArrays(lp[id],rp[id]);
+    const days=[...new Set([...(local.learningDays||[]),...(remote.learningDays||[])])].sort();
+    const profile={...(remote.profile||{}),...(local.profile||{})};
+    return {courseProgress:merged,learningDays:days,profile};
+  }
+  function applySnapshot(s){
+    localStorage.setItem('foxlearn-progress-v3',JSON.stringify(s.courseProgress||{}));
+    localStorage.setItem('foxlearn-learning-days',JSON.stringify(s.learningDays||[]));
+    localStorage.setItem('foxlearn-profile',JSON.stringify(s.profile||{}));
+    if(typeof renderProfile==='function')renderProfile();
+    if(typeof renderHome==='function')renderHome();
+    if(typeof renderMyPath==='function'&&view==='myPath')renderMyPath();
+    if(typeof renderCourses==='function')renderCourses();
+  }
+  async function sync(){
+    if(!token()||!navigator.onLine||busy)return false;
+    busy=true;status(lang==='fa'?'در حال همگام‌سازی…':'Synchronizing…');
+    try{
+      const remote=await request('/api/sync');
+      const merged=mergeSnapshot(localSnapshot(),remote.progress||{});
+      applySnapshot(merged);
+      await request('/api/sync',{method:'PUT',body:JSON.stringify({progress:merged})});
+      say(L().synced,'success');status(L().synced);return true;
+    }catch(e){
+      if(e.status===401){localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(USER_KEY);paint();say(L().invalid,'error');}
+      else{say(L().syncFail,'error');status(L().syncFail);}
+      return false;
+    }finally{busy=false;}
+  }
+  function schedule(){
+    if(!token()||!navigator.onLine)return;
+    clearTimeout(syncTimer);
+    syncTimer=setTimeout(sync,1200);
+  }
+  async function authenticate(mode){
+    const username=($id('accountUsername').value||'').trim().toLowerCase();
+    const password=$id('accountPassword').value||'';
+    if(!navigator.onLine){say(L().offline,'error');return;}
+    if(!/^[a-z0-9_]{3,24}$/.test(username)){say(L().invalidUser,'error');return;}
+    if(mode==='register'&&password.length<10){say(L().invalidPass,'error');return;}
+    const btn=$id(mode==='register'?'accountRegister':'accountLogin');
+    btn.disabled=true;btn.textContent=L()[mode==='register'?'creating':'logging'];say('');
+    try{
+      const data=await request('/api/auth/'+mode,{method:'POST',auth:false,body:JSON.stringify({username,password,displayName:(profileData().name||'')})});
+      localStorage.setItem(TOKEN_KEY,data.token);
+      localStorage.setItem(USER_KEY,JSON.stringify(data.user));
+      $id('accountPassword').value='';
+      paint();
+      say(L()[mode==='register'?'created':'logged'],'success');
+      await sync();
+    }catch(e){
+      if(e.status===409)say(L().taken,'error');
+      else if(e.status===401)say(L().badLogin,'error');
+      else if(!navigator.onLine)say(L().offline,'error');
+      else say(L().server,'error');
+    }finally{btn.disabled=false;paint();}
+  }
+  function logout(){
+    localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(USER_KEY);
+    paint();say(L().loggedOut,'success');
+  }
+  function bind(){
+    $id('accountRegister').addEventListener('click',()=>authenticate('register'));
+    $id('accountLogin').addEventListener('click',()=>authenticate('login'));
+    $id('accountSync').addEventListener('click',()=>{if(!navigator.onLine)say(L().offline,'error');else sync();});
+    $id('accountLogout').addEventListener('click',logout);
+    window.addEventListener('online',()=>{if(token())schedule();});
+    window.addEventListener('offline',()=>{if(token())status(lang==='fa'?'آفلاین؛ پیشرفت روی دستگاه ذخیره می‌شود':'Offline; progress is saved on this device');});
+    paint();
+  }
+  window.FoxLearnCloud={schedule,sync,paint,API_BASE};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();
+  const previousApply=applyLanguage;
+  applyLanguage=function(code){previousApply(code);paint();};
+  // Retry any locally accumulated progress after returning online.
+  if(token()&&navigator.onLine)window.addEventListener('load',schedule,{once:true});
 })();
 
 </script><script>if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}</script></body></html>
